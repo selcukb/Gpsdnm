@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FixNav</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --teal:#00C8C8;--teal2:#00E5E5;--tdim:#007A8A;
+  --blue:#1565C0;--blue2:#1976D2;--blue3:#42A5F5;
+  --bg:#07101F;--bg2:#0A1628;--bg3:#0D1F3C;
+  --panel:#0F2240;--panel2:#122848;
+  --b1:rgba(0,200,200,.15);--b2:rgba(21,101,192,.2);
+  --tx:#DCE8F8;--tx2:#7B9BBF;--tx3:#3A5878;
+  --green:#00E676;--amber:#FFB300;--red:#FF1744;
+  --mono:'JetBrains Mono',monospace;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:'Open Sans',sans-serif;font-size:13px}
+
+#app{display:flex;flex-direction:column;height:100vh}
+#topbar{height:40px;background:#060D1A;border-bottom:1px solid var(--b1);display:flex;align-items:center;padding:0 10px;gap:6px;flex-shrink:0;z-index:200}
+#body{display:flex;flex:1;overflow:hidden}
+
+.logo{font-size:16px;font-weight:800;background:linear-gradient(135deg,var(--teal2),var(--blue3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-right:6px;white-space:nowrap;flex-shrink:0}
+.tsep{width:1px;height:20px;background:var(--b1);flex-shrink:0}
+.fix-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0;animation:blink 1.5s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.fix-lbl{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--green);flex-shrink:0}
+.kpi{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(0,200,200,.07);border:1px solid rgba(0,200,200,.1);flex-shrink:0}
+.kpi span{color:var(--tx3)}.kpi b{color:var(--teal)}
+.tb-r{margin-left:auto;display:flex;align-items:center;gap:5px;flex-shrink:0}
+.conn{font-size:10px;display:flex;align-items:center;gap:3px;white-space:nowrap;padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,.06)}
+.conn.on{color:var(--green)}.conn.off{color:var(--tx3)}
+.tbtn{background:rgba(255,255,255,.05);border:1px solid var(--b2);border-radius:5px;color:var(--tx2);cursor:pointer;padding:4px 9px;font-size:12px;transition:.2s;white-space:nowrap}
+.tbtn:hover{background:rgba(0,200,200,.1);color:var(--teal)}
+
+/* SIDEBAR */
+#sidebar{width:185px;flex-shrink:0;background:linear-gradient(180deg,#060D1A,#080F1E);border-right:1px solid var(--b1);display:flex;flex-direction:column;overflow-y:auto;z-index:100}
+#sidebar::-webkit-scrollbar{width:3px}
+#sidebar::-webkit-scrollbar-thumb{background:var(--tdim)}
+.nsec{padding:9px 13px 2px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--tx3)}
+.nit{display:flex;align-items:center;gap:9px;padding:8px 13px;cursor:pointer;font-size:12px;font-weight:600;color:var(--tx2);transition:.15s;border-left:2px solid transparent;white-space:nowrap}
+.nit:hover{background:rgba(0,200,200,.06);color:var(--tx)}
+.nit.active{background:rgba(0,200,200,.09);color:var(--teal);border-left-color:var(--teal)}
+.nic{font-size:13px;width:16px;text-align:center;flex-shrink:0}
+.nbadge{margin-left:auto;font-size:9px;font-weight:700;background:var(--teal);color:#000;border-radius:8px;padding:1px 5px}
+.sbfoot{margin-top:auto;padding:9px 13px;border-top:1px solid var(--b1);font-size:10px;color:var(--tx3);font-family:var(--mono)}
+
+/* MAP */
+#mapwrap{flex:1;position:relative;overflow:hidden;min-width:0;min-height:0}
+#map{position:absolute;top:38px;left:0;right:0;bottom:0}
+
+#maptop{position:absolute;top:0;left:0;right:0;height:38px;background:rgba(6,13,26,.93);border-bottom:1px solid var(--b1);backdrop-filter:blur(10px);display:flex;align-items:center;gap:6px;padding:0 8px;z-index:50}
+.pvwrap{position:relative}
+.pvbtn{display:flex;align-items:center;gap:5px;background:rgba(0,200,200,.08);border:1px solid var(--b1);border-radius:5px;padding:4px 9px;font-size:11px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;user-select:none}
+.pvbtn:hover{background:rgba(0,200,200,.14)}
+.pddrop{position:absolute;top:calc(100% + 4px);left:0;min-width:185px;background:#0A1628;border:1px solid var(--b1);border-radius:8px;z-index:500;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.75);display:none}
+.pddrop.open{display:block}
+.pdit{padding:8px 12px;font-size:12px;cursor:pointer;color:var(--tx2);display:flex;align-items:center;gap:8px;transition:.15s}
+.pdit:hover{background:rgba(0,200,200,.08);color:var(--teal)}
+.pdit.sel{color:var(--teal);font-weight:700}
+.pddot{width:7px;height:7px;border-radius:50%;background:var(--tx3);flex-shrink:0}
+.pdit.sel .pddot{background:var(--teal)}
+.cbox{font-family:var(--mono);font-size:10px;background:rgba(13,31,60,.85);border:1px solid var(--b2);border-radius:5px;padding:4px 10px;display:flex;gap:10px}
+.cx{display:flex;gap:3px;align-items:center}
+.cxl{color:var(--tx3);font-size:9px}.cxv{color:var(--teal2);font-weight:600}
+.accbox{font-family:var(--mono);font-size:10px;background:rgba(0,230,118,.07);border:1px solid rgba(0,230,118,.2);border-radius:5px;padding:4px 8px;color:var(--green)}
+.mtr{margin-left:auto;display:flex;gap:5px}
+
+#zctrl{position:absolute;bottom:60px;left:8px;display:flex;flex-direction:column;gap:4px;z-index:50}
+.zbtn{width:32px;height:32px;border-radius:6px;background:rgba(8,15,30,.92);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--tx2);transition:.2s;backdrop-filter:blur(6px);font-weight:700;user-select:none}
+.zbtn:hover{background:rgba(0,200,200,.12);color:var(--teal);border-color:var(--tdim)}
+
+#fabwrap{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;gap:3px}
+#fab{width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--tdim),var(--blue2));display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;box-shadow:0 4px 18px rgba(0,200,200,.4);animation:fp 3s ease infinite;transition:.2s}
+#fab:hover{transform:scale(1.08)}
+@keyframes fp{0%,100%{box-shadow:0 4px 18px rgba(0,200,200,.4)}50%{box-shadow:0 4px 28px rgba(0,200,200,.7)}}
+#fablbl{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--teal);text-shadow:0 0 8px rgba(0,200,200,.7)}
+
+#locbtn{position:absolute;bottom:14px;right:8px;z-index:50;width:32px;height:32px;border-radius:6px;background:rgba(8,15,30,.92);border:1px solid var(--tdim);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--teal);backdrop-filter:blur(6px)}
+#locbtn:hover{background:rgba(0,200,200,.12)}
+
+#legend{position:absolute;bottom:14px;left:48px;z-index:50;background:rgba(7,16,31,.93);border:1px solid var(--b1);border-radius:8px;padding:7px 11px;backdrop-filter:blur(10px)}
+.legit{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:11px;color:var(--tx2);cursor:pointer}
+.legit:hover{color:var(--tx)}
+.legcb{width:13px;height:13px;border-radius:3px;border:1px solid var(--b1);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px}
+.legcb.on{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.legdot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+#ntbar{position:absolute;top:44px;right:8px;z-index:50;background:rgba(7,16,31,.92);border:1px solid var(--b1);border-radius:5px;padding:4px 9px;font-family:var(--mono);font-size:9px;display:flex;align-items:center;gap:7px;backdrop-filter:blur(8px)}
+.nbl{color:var(--tx3)}.nbv{color:var(--teal);font-weight:600}
+.nba{color:var(--green)}.nba.w{color:var(--amber)}
+
+/* RIGHT PANEL */
+#rp{width:0;overflow:hidden;flex-shrink:0;background:rgba(7,16,31,.97);border-left:1px solid var(--b1);transition:width .28s ease;display:flex;flex-direction:column;z-index:150}
+#rp.open{width:252px}
+.rphead{display:flex;align-items:center;justify-content:space-between;padding:9px 11px 8px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.rptitle{font-size:13px;font-weight:700;color:var(--teal)}
+.rpclose{width:22px;height:22px;border-radius:4px;background:rgba(255,255,255,.06);border:none;color:var(--tx2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:.15s}
+.rpclose:hover{background:rgba(255,23,68,.15);color:var(--red)}
+.rpbody{flex:1;overflow-y:auto;padding:10px 11px}
+.rpbody::-webkit-scrollbar{width:3px}
+.rpbody::-webkit-scrollbar-thumb{background:var(--tdim)}
+
+/* RP content */
+.k2r{display:flex;gap:7px;margin-bottom:7px}
+.kb{flex:1;background:var(--panel);border:1px solid var(--b2);border-radius:7px;padding:8px;position:relative;overflow:hidden}
+.kb::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--teal),var(--blue3))}
+.kb.g::before{background:linear-gradient(90deg,var(--green),var(--teal))}
+.kb.a::before{background:linear-gradient(90deg,var(--amber),#FFD54F)}
+.kv{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--teal);line-height:1.1}
+.kv.g{color:var(--green)}.kv.a{color:var(--amber)}
+.kl{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--tx3);margin-top:2px}
+.rsep{height:1px;background:var(--b1);margin:9px 0}
+.rlbl{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--tx3);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.rlbl::after{content:'';flex:1;height:1px;background:var(--b1)}
+.snrw{display:flex;gap:2px;align-items:flex-end;height:42px;margin:5px 0 3px}
+.snrb{flex:1;border-radius:2px 2px 0 0;min-height:3px;transition:height .4s ease}
+.satleg{display:flex;gap:7px;font-size:9px;color:var(--tx3);margin-bottom:6px}
+.satleg span{display:flex;align-items:center;gap:3px}
+.sldot{width:7px;height:7px;border-radius:1px;display:inline-block;flex-shrink:0}
+.skyp{width:104px;height:104px;border-radius:50%;border:1px solid rgba(0,200,200,.2);position:relative;margin:4px auto 8px;background:radial-gradient(circle,rgba(0,200,200,.04),transparent 70%)}
+.skring{position:absolute;border-radius:50%;border:1px solid rgba(0,200,200,.1)}
+.skline{position:absolute;top:50%;left:50%;width:50%;height:1px;background:rgba(0,200,200,.07);transform-origin:0 50%}
+.sksat{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%)}
+.cpanel{background:var(--panel);border:1px solid var(--b2);border-radius:7px;padding:9px;font-family:var(--mono);font-size:11px}
+.crow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.crow:last-child{border:none}
+.cl{color:var(--tx3)}.cv{color:var(--teal2)}
+.dmain{text-align:center;padding:8px;background:var(--panel);border:1px solid var(--b1);border-radius:8px;margin-bottom:8px}
+.ddist{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--teal)}
+.dlbl{font-size:9px;color:var(--tx3);letter-spacing:1px;text-transform:uppercase}
+.dtbl{width:100%;font-family:var(--mono);font-size:12px}
+.dtbl td{padding:4px 0;color:var(--tx2)}
+.dtbl td:last-child{text-align:right;font-weight:700}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.sitem{background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:7px 9px;font-family:var(--mono);font-size:10px;margin-bottom:5px}
+.sid{color:var(--teal);font-weight:700;margin-bottom:2px}
+.sco{color:var(--tx3)}.sacc{color:var(--green);font-size:9px}
+
+/* SETTINGS */
+#smod{display:none;position:fixed;inset:0;z-index:1000;background:rgba(3,7,14,.78);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+#smod.open{display:flex}
+#span{background:#080F1E;border:1px solid var(--b1);border-radius:14px;width:min(680px,96vw);height:min(560px,90vh);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.8);animation:mIn .25s ease}
+@keyframes mIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.smh{display:flex;align-items:center;justify-content:space-between;padding:13px 17px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.smt{font-size:15px;font-weight:800;color:var(--teal)}
+.smc{width:29px;height:29px;border-radius:7px;background:rgba(255,255,255,.06);border:1px solid var(--b1);color:var(--tx2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:.15s}
+.smc:hover{background:rgba(255,23,68,.15);color:var(--red)}
+.smb{display:flex;flex:1;overflow:hidden}
+.smtabs{width:140px;flex-shrink:0;border-right:1px solid var(--b1);padding:6px 0;overflow-y:auto}
+.smtab{display:flex;align-items:center;gap:8px;padding:9px 13px;cursor:pointer;font-size:12px;color:var(--tx2);transition:.15s;border-left:2px solid transparent;white-space:nowrap}
+.smtab:hover{background:rgba(0,200,200,.05);color:var(--tx)}
+.smtab.active{background:rgba(0,200,200,.08);color:var(--teal);border-left-color:var(--teal)}
+.smic{font-size:14px;width:16px;text-align:center;flex-shrink:0}
+.smc2{flex:1;overflow-y:auto;padding:15px 17px}
+.smc2::-webkit-scrollbar{width:3px}
+.smc2::-webkit-scrollbar-thumb{background:var(--tdim)}
+.smpg{display:none}
+.smpg.active{display:block}
+.smsub{font-size:13px;font-weight:700;color:var(--tx);margin-bottom:10px}
+.fg{margin-bottom:12px}
+.fl{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--tx3);margin-bottom:5px;display:block}
+.fi{width:100%;background:var(--panel2);border:1px solid var(--b2);border-radius:7px;padding:8px 10px;font-family:'Open Sans',sans-serif;font-size:12px;color:var(--tx);outline:none;transition:.2s}
+.fi:focus{border-color:var(--tdim)}
+.fi::placeholder{color:var(--tx3)}
+.fsel{width:100%;background:var(--panel2);border:1px solid var(--b2);border-radius:7px;padding:8px 10px;font-family:'Open Sans',sans-serif;font-size:12px;color:var(--tx);outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%234A6A8A' d='M5 6L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.fsel:focus{border-color:var(--tdim)}
+.fsel option{background:#0A1628}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fbtn{padding:8px 16px;border-radius:7px;font-family:'Open Sans',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:.2s;border:1px solid;white-space:nowrap}
+.fbtn.p{background:linear-gradient(135deg,var(--tdim),var(--blue2));border-color:transparent;color:#fff}
+.fbtn.p:hover{box-shadow:0 3px 14px rgba(0,200,200,.3)}
+.fbtn.s{background:rgba(255,255,255,.05);border-color:var(--b1);color:var(--tx2)}
+.fbtn.s:hover{color:var(--tx)}
+.fbtn.d{background:rgba(255,23,68,.1);border-color:rgba(255,23,68,.3);color:var(--red)}
+.fbr{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+.sdiv{height:1px;background:var(--b1);margin:12px 0}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.ti .tl{font-size:12px;font-weight:600;color:var(--tx)}
+.ti .ts{font-size:10px;color:var(--tx3);margin-top:1px}
+.tog{position:relative;width:38px;height:20px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.togsl{position:absolute;inset:0;border-radius:10px;background:var(--panel2);cursor:pointer;transition:.25s;border:1px solid var(--b2)}
+.togsl::before{content:'';position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--tx3);transition:.25s}
+.tog input:checked+.togsl{background:rgba(0,200,200,.18);border-color:var(--tdim)}
+.tog input:checked+.togsl::before{transform:translateX(18px);background:var(--teal)}
+.cst{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:7px;margin:7px 0;background:var(--panel);border:1px solid var(--b2)}
+.cdot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.cdot.on{background:var(--green);box-shadow:0 0 7px var(--green)}
+.cdot.off{background:var(--red)}
+.cdot.wait{background:var(--amber);animation:blink 1s ease infinite}
+.cinfo{flex:1}
+.cl2{font-size:12px;font-weight:600;color:var(--tx)}
+.cs{font-size:10px;color:var(--tx3)}
+.devit{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;border:1px solid var(--b2);margin-bottom:5px;transition:.15s;background:var(--panel)}
+.devit:hover{border-color:var(--tdim)}
+.devit.paired{border-color:rgba(0,230,118,.25)}
+.devic{font-size:16px;width:20px;text-align:center}
+.devn{font-size:12px;font-weight:600;color:var(--tx)}
+.devs{font-size:10px;color:var(--tx3)}
+.devr{font-family:var(--mono);font-size:10px;color:var(--tx2);margin-left:auto}
+
+/* loc marker */
+.lmk{width:14px;height:14px;border-radius:50%;background:rgba(0,200,200,.25);border:2px solid var(--teal);position:relative}
+.lmk::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(0,200,200,.25);animation:lp 2s ease infinite}
+@keyframes lp{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+.leaflet-control-attribution{display:none!important}
+.leaflet-tile-pane{filter:brightness(.83) saturate(.65)}
+.leaflet-control-zoom{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo">fix<span style="font-weight:300;color:var(--blue3)">/</span>nav</div>
+  <div class="tsep"></div>
+  <div class="fix-dot"></div>
+  <div class="fix-lbl">FIX</div>
+  <div class="kpi"><span>PDOP:</span><b id="tpdop">1.2</b></div>
+  <div class="kpi"><span>🛰</span><b id="tsats">22</b></div>
+  <div class="kpi"><span>H/V:</span><b id="thv" style="color:var(--green)">0.01/0.02m</b></div>
+  <div class="kpi"><span>Age:</span><b id="tage" style="color:var(--green)">0.8s</b></div>
+  <div class="tb-r">
+    <div class="conn on" id="stbt">🔵 HC-RTK Pro</div>
+    <div class="conn on" id="stntrip">📶 TUSAGA</div>
+    <div class="conn off" id="stwifi">📡 WiFi</div>
+    <button class="tbtn" onclick="openSet('general')">⚙ Ayarlar</button>
+  </div>
+</div>
+
+<!-- BODY -->
+<div id="body">
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="nsec">Görünüm</div>
+  <div class="nit" onclick="openRP('situation')" id="nvs"><span class="nic">📊</span>Situation</div>
+  <div class="nsec">Proje</div>
+  <div class="nit"><span class="nic">📁</span>Project</div>
+  <div class="nit"><span class="nic">🗂</span>Project List</div>
+  <div class="nit active"><span class="nic">📌</span>Active Project<div class="nbadge">1</div></div>
+  <div class="nsec">Araçlar</div>
+  <div class="nit" onclick="openRP('survey')" id="nvsu"><span class="nic">📍</span>Survey</div>
+  <div class="nit"><span class="nic">🗺</span>Layers</div>
+  <div class="nit" onclick="openRP('stakeout')" id="nvso"><span class="nic">🎯</span>Stake-out</div>
+  <div class="nsec">Sistem</div>
+  <div class="nit" onclick="openSet('bluetooth')"><span class="nic">🔵</span>Bluetooth</div>
+  <div class="nit" onclick="openSet('wifi')"><span class="nic">📡</span>WiFi</div>
+  <div class="nit" onclick="openSet('ntrip')"><span class="nic">📶</span>NTRIP</div>
+  <div class="nit" onclick="openSet('general')"><span class="nic">⚙️</span>Settings</div>
+  <div class="nit"><span class="nic">📋</span>Logging</div>
+  <div class="sbfoot">v1.0.4 · Riva 1.Etap</div>
+</div>
+
+<!-- MAP WRAP -->
+<div id="mapwrap">
+  <div id="maptop">
+    <div class="pvwrap">
+      <div class="pvbtn" id="pvbtn" onclick="togglePV(event)">🗺 <span id="pvname">OpenStreetMap</span> ▾</div>
+      <div class="pddrop" id="pddrop">
+        <div class="pdit sel" onclick="setTile('osm',this)"><div class="pddot"></div>OpenStreetMap</div>
+        <div class="pdit" onclick="setTile('satellite',this)"><div class="pddot"></div>Esri Satellite</div>
+        <div class="pdit" onclick="setTile('topo',this)"><div class="pddot"></div>OpenTopoMap</div>
+        <div class="pdit" onclick="setTile('dark',this)"><div class="pddot"></div>CartoDB Dark</div>
+        <div class="pdit" onclick="setTile('hot',this)"><div class="pddot"></div>Humanitarian OSM</div>
+      </div>
+    </div>
+    <div class="cbox">
+      <div class="cx"><span class="cxl">φ</span><span class="cxv" id="clat">---.-------</span></div>
+      <div class="cx"><span class="cxl">λ</span><span class="cxv" id="clon">---.-------</span></div>
+      <div class="cx"><span class="cxl">Z</span><span class="cxv" id="cz">--.--m</span></div>
+    </div>
+    <div class="accbox">H:<span id="ch">0.01</span>m V:<span id="cv">0.02</span>m</div>
+    <div class="mtr">
+      <button class="tbtn" onclick="openRP('situation')">📊</button>
+      <button class="tbtn" onclick="openRP('stakeout')">🎯</button>
+      <button class="tbtn" onclick="openRP('survey')">📍</button>
+      <button class="tbtn" onclick="openSet('general')">⚙</button>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <div id="ntbar">
+    <span class="nbl">NTRIP</span><span class="nbv">TUSAGA-Aktif</span>
+    <span class="nbl">Age:</span><span class="nba" id="nbage">0.8s</span>
+    <span class="nbl">RTCM</span><span class="nbv">v3.3</span>
+  </div>
+
+  <div id="zctrl">
+    <div class="zbtn" id="zin">+</div>
+    <div class="zbtn" id="zout">−</div>
+  </div>
+
+  <div id="locbtn" onclick="locMe()">📍</div>
+
+  <div id="legend">
+    <div class="legit" onclick="togLeg(this)"><div class="legcb on">✓</div><div class="legdot" style="background:#1976D2"></div>Manhole</div>
+    <div class="legit" onclick="togLeg(this)"><div class="legcb on">✓</div><div class="legdot" style="background:#F44336"></div>Cables</div>
+    <div class="legit" onclick="togLeg(this)"><div class="legcb"></div><div class="legdot" style="background:var(--tx3)"></div>Offline Area</div>
+  </div>
+
+  <div id="fabwrap">
+    <div id="fab" onclick="takeMeas()">+</div>
+    <div id="fablbl">Ölçüm Alınıyor...</div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div id="rp">
+  <div class="rphead">
+    <div class="rptitle" id="rptitle">Panel</div>
+    <button class="rpclose" onclick="closeRP()">✕</button>
+  </div>
+  <div class="rpbody" id="rpbody"></div>
+</div>
+
+</div><!-- /body -->
+</div><!-- /app -->
+
+<!-- SETTINGS -->
+<div id="smod" onclick="smodClick(event)">
+  <div id="span">
+    <div class="smh">
+      <div class="smt">⚙ Sistem Ayarları</div>
+      <button class="smc" onclick="closeSet()">✕</button>
+    </div>
+    <div class="smb">
+      <div class="smtabs">
+        <div class="smtab active" onclick="swTab('general',this)"><span class="smic">⚙️</span>Genel</div>
+        <div class="smtab" onclick="swTab('ntrip',this)"><span class="smic">📶</span>NTRIP</div>
+        <div class="smtab" onclick="swTab('bluetooth',this)"><span class="smic">🔵</span>Bluetooth</div>
+        <div class="smtab" onclick="swTab('wifi',this)"><span class="smic">📡</span>WiFi</div>
+        <div class="smtab" onclick="swTab('survey',this)"><span class="smic">📍</span>Survey</div>
+        <div class="smtab" onclick="swTab('coord',this)"><span class="smic">🌐</span>Koordinat</div>
+        <div class="smtab" onclick="swTab('export',this)"><span class="smic">📤</span>Export</div>
+        <div class="smtab" onclick="swTab('display',this)"><span class="smic">🖥</span>Görüntü</div>
+      </div>
+      <div class="smc2">
+
+        <div class="smpg active" id="pg-general">
+          <div class="smsub">Genel Ayarlar</div>
+          <div class="fg"><label class="fl">Proje Adı</label><input class="fi" value="Riva 1. Etap"></div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Operatör</label><input class="fi" value="Mühendis 1"></div>
+            <div class="fg"><label class="fl">Rol</label><select class="fsel"><option>Mühendis</option><option>Operatör</option><option>Admin</option></select></div>
+          </div>
+          <div class="sdiv"></div>
+          <div class="smsub">Anten</div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Yükseklik (m)</label><input class="fi" type="number" step="0.001" value="2.000"></div>
+            <div class="fg"><label class="fl">Ölçüm Tipi</label><select class="fsel"><option>Jalon Altı</option><option>ARP</option></select></div>
+          </div>
+          <div class="sdiv"></div>
+          <div class="smsub">Bildirimler</div>
+          <div class="trow"><div class="ti"><div class="tl">Sesli Uyarı</div><div class="ts">FIX kayıplarında ses</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Titreşim</div><div class="ts">Başarılı ölçümde titret</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Ekran Açık Tut</div><div class="ts">Saha çalışmasında uyku engelle</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="fbr"><button class="fbtn p">💾 Kaydet</button><button class="fbtn s">↩ Sıfırla</button></div>
+        </div>
+
+        <div class="smpg" id="pg-ntrip">
+          <div class="smsub">NTRIP Bağlantı</div>
+          <div class="cst"><div class="cdot on" id="ntdot"></div><div class="cinfo"><div class="cl2">Bağlı: TUSAGA-Aktif</div><div class="cs">Age: 0.8s · RTCM 3.3 · 124 B/s</div></div><button class="fbtn d" style="padding:4px 9px;font-size:10px" onclick="ntDisc()">Kes</button></div>
+          <div class="fg"><label class="fl">Profil</label><select class="fsel"><option>TUSAGA-Aktif (TR)</option><option>SAPOS (DE)</option><option>Özel Sunucu</option></select></div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Host / IP</label><input class="fi" value="tusaga.tkgm.gov.tr"></div>
+            <div class="fg"><label class="fl">Port</label><input class="fi" type="number" value="2101"></div>
+          </div>
+          <div class="fg"><label class="fl">Mountpoint</label><input class="fi" value="RIVA0"></div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Kullanıcı</label><input class="fi" value="user@tkgm.gov.tr"></div>
+            <div class="fg"><label class="fl">Şifre</label><input class="fi" type="password" value="12345678"></div>
+          </div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">NTRIP Sürümü</label><select class="fsel"><option>v2.0</option><option>v1.0</option></select></div>
+            <div class="fg"><label class="fl">RTCM Sürümü</label><select class="fsel"><option>v3.3</option><option>v3.2</option><option>v2.3</option></select></div>
+          </div>
+          <div class="sdiv"></div>
+          <div class="trow"><div class="ti"><div class="tl">Otomatik Reconnect</div><div class="ts">Kopunca 5sn içinde tekrar dene</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Age of Diff Uyarısı (&gt;2s)</div><div class="ts">Görsel + sesli ikaz</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="fbr"><button class="fbtn p" onclick="ntConn()">🔗 Bağlan</button><button class="fbtn s">📋 Mountpoint Listesi</button></div>
+        </div>
+
+        <div class="smpg" id="pg-bluetooth">
+          <div class="smsub">Bluetooth Durumu</div>
+          <div class="cst"><div class="cdot on"></div><div class="cinfo"><div class="cl2">Bağlı: HC-RTK Pro (SPP)</div><div class="cs">MAC: 00:1A:7D:DA:71:13 · 10 Hz</div></div><button class="fbtn d" style="padding:4px 9px;font-size:10px">Kes</button></div>
+          <div class="sdiv"></div>
+          <div class="smsub">Cihaz Tarama</div>
+          <div class="fbr" style="margin-bottom:10px"><button class="fbtn p" onclick="btScan(this)">🔍 Tarama Başlat</button><button class="fbtn s">Eşleşmiş Cihazlar</button></div>
+          <div class="devit paired"><div class="devic">📡</div><div><div class="devn">HC-RTK Pro</div><div class="devs">SPP · Eşleşmiş</div></div><div class="devr">-62 dBm</div></div>
+          <div class="devit"><div class="devic">📡</div><div><div class="devn">Leica GS18</div><div class="devs">BLE · Çevrede</div></div><div class="devr">-78 dBm</div></div>
+          <div class="devit"><div class="devic">📡</div><div><div class="devn">Trimble R12i</div><div class="devs">SPP/BLE · Çevrede</div></div><div class="devr">-85 dBm</div></div>
+          <div class="sdiv"></div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Baud Rate</label><select class="fsel"><option>115200</option><option>9600</option><option>38400</option></select></div>
+            <div class="fg"><label class="fl">Güncelleme Hz</label><select class="fsel"><option>10 Hz</option><option>5 Hz</option><option>1 Hz</option></select></div>
+          </div>
+          <div class="trow"><div class="ti"><div class="tl">Otomatik Reconnect</div><div class="ts">Kopunca 3sn içinde tekrar bağlan</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">NTRIP In-bound Forward</div><div class="ts">RTCM verisini antene ilet</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+        </div>
+
+        <div class="smpg" id="pg-wifi">
+          <div class="smsub">WiFi Durumu</div>
+          <div class="cst"><div class="cdot off" id="wfdot"></div><div class="cinfo"><div class="cl2" id="wflbl">Bağlı Değil</div><div class="cs">WiFi kapalı veya ağ yok</div></div><button class="fbtn p" style="padding:4px 9px;font-size:10px" onclick="wfScan(this)">Tara</button></div>
+          <div class="sdiv"></div>
+          <div class="smsub">Bulunan Ağlar</div>
+          <div class="devit" onclick="wfConn(this,'OfficeNet_5G')"><div class="devic">📶</div><div><div class="devn">OfficeNet_5G</div><div class="devs">WPA3 · 5 GHz</div></div><div class="devr">-45 dBm</div></div>
+          <div class="devit" onclick="wfConn(this,'SahaRouter')"><div class="devic">📶</div><div><div class="devn">SahaRouter_2.4</div><div class="devs">WPA2 · 2.4 GHz</div></div><div class="devr">-61 dBm</div></div>
+          <div class="devit" onclick="wfConn(this,'Belediye_Guest')"><div class="devic">📶</div><div><div class="devn">Belediye_Guest</div><div class="devs">Open · 2.4 GHz</div></div><div class="devr">-74 dBm</div></div>
+          <div class="sdiv"></div>
+          <div class="trow"><div class="ti"><div class="tl">Mobil Veri Yedek</div><div class="ts">WiFi yoksa hücresel kullan</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Cloud Otosync</div><div class="ts">İnternet gelince otomatik sync</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+        </div>
+
+        <div class="smpg" id="pg-survey">
+          <div class="smsub">Survey Parametreleri</div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Epoch Sayısı (N)</label><input class="fi" type="number" value="5"></div>
+            <div class="fg"><label class="fl">Min. FIX</label><select class="fsel"><option>RTK FIX (4)</option><option>FLOAT (5)</option><option>DGPS (2+)</option></select></div>
+          </div>
+          <div class="fr2">
+            <div class="fg"><label class="fl">Max. HRMS (m)</label><input class="fi" type="number" step="0.001" value="0.030"></div>
+            <div class="fg"><label class="fl">Max. PDOP</label><input class="fi" type="number" step="0.1" value="2.5"></div>
+          </div>
+          <div class="sdiv"></div>
+          <div class="trow"><div class="ti"><div class="tl">Çift Ölçüm Kontrolü</div><div class="ts">±5cm toleranslı tekrar uyarısı</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Auto-Line Modu</div><div class="ts">Ölçümleri çizgiye otobağla</div></div><label class="tog"><input type="checkbox"><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Ses Onayı</div><div class="ts">Kayıt alındığında bip</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+        </div>
+
+        <div class="smpg" id="pg-coord">
+          <div class="smsub">Koordinat Sistemi</div>
+          <div class="fg"><label class="fl">Yatay Datum</label><select class="fsel"><option>ITRF96 / GRS80</option><option>WGS84</option><option>ED50</option><option>TUREF</option></select></div>
+          <div class="fg"><label class="fl">Projeksiyon</label><select class="fsel"><option>TM30 (Türkiye 30°)</option><option>TM27</option><option>TM33</option><option>UTM Zone 36N</option><option>Coğrafi (Derece)</option></select></div>
+          <div class="fg"><label class="fl">Dikey Datum</label><select class="fsel"><option>Ortometrik (TG-03)</option><option>Elipsoidal (WGS84)</option></select></div>
+          <div class="fg"><label class="fl">Koordinat Formatı</label><select class="fsel"><option>DD.DDDDDD</option><option>DD°MM'SS.SS"</option><option>N/E Yerel (m)</option></select></div>
+          <div class="sdiv"></div>
+          <div class="fg"><label class="fl">Geoid Model</label><input class="fi" value="TG-03_Turkey.ggf" readonly></div>
+          <div class="trow"><div class="ti"><div class="tl">Geoid Düzeltmesi</div><div class="ts">Z değerini ortometriğe çevir</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+        </div>
+
+        <div class="smpg" id="pg-export">
+          <div class="smsub">Export Ayarları</div>
+          <div class="fg"><label class="fl">Varsayılan Format</label><select class="fsel"><option>CSV (ID,N,E,Z,Code)</option><option>DXF R14</option><option>KML/KMZ</option><option>ESRI Shapefile</option></select></div>
+          <div class="fg"><label class="fl">CSV Sütun Sırası</label><select class="fsel"><option>ID,N,E,Z,Code,Acc,Time</option><option>ID,E,N,Z,Code</option></select></div>
+          <div class="sdiv"></div>
+          <div class="trow"><div class="ti"><div class="tl">PDF Uydu Raporu</div><div class="ts">Her ölçüme uydu durumu ekle</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">DXF Katman Oto-Eşleme</div><div class="ts">Kod → katman ismine dönüştür</div></div><label class="tog"><input type="checkbox" checked><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Cloud Otomatik Yedek</div><div class="ts">Export sonrası sunucuya gönder</div></div><label class="tog"><input type="checkbox"><span class="togsl"></span></label></div>
+        </div>
+
+        <div class="smpg" id="pg-display">
+          <div class="smsub">Görüntü Ayarları</div>
+          <div class="fg"><label class="fl">Varsayılan Harita</label><select class="fsel"><option>OpenStreetMap</option><option>Esri Satellite</option><option>CartoDB Dark</option></select></div>
+          <div class="fg"><label class="fl">Radar Geçiş Mesafesi (m)</label><input class="fi" type="number" value="3.0" step="0.5"></div>
+          <div class="sdiv"></div>
+          <div class="trow"><div class="ti"><div class="tl">Harita Karartma</div><div class="ts">Gece modu filtresi</div></div><label class="tog"><input type="checkbox" checked onchange="document.querySelector('.leaflet-tile-pane').style.filter=this.checked?'brightness(.83) saturate(.65)':'none'"><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">NTRIP Durum Çubuğu</div><div class="ts">Harita üzerinde Age of Diff göster</div></div><label class="tog"><input type="checkbox" checked onchange="document.getElementById('ntbar').style.display=this.checked?'flex':'none'"><span class="togsl"></span></label></div>
+          <div class="trow"><div class="ti"><div class="tl">Katman Göstergesi</div><div class="ts">Sol altta layer legend</div></div><label class="tog"><input type="checkbox" checked onchange="document.getElementById('legend').style.display=this.checked?'block':'none'"><span class="togsl"></span></label></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// MAP
+const TILES={
+  osm:{u:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',n:'OpenStreetMap'},
+  satellite:{u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',n:'Esri Satellite'},
+  topo:{u:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',n:'OpenTopoMap'},
+  dark:{u:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',n:'CartoDB Dark'},
+  hot:{u:'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',n:'Humanitarian OSM'}
+};
+
+const gmap=L.map('map',{zoomControl:false,attributionControl:false,center:[41.105,29.048],zoom:16});
+let curTile=L.tileLayer(TILES.osm.u,{maxZoom:20,subdomains:'abc'}).addTo(gmap);
+
+document.getElementById('zin').onclick=()=>gmap.zoomIn();
+document.getElementById('zout').onclick=()=>gmap.zoomOut();
+
+const locIcon=L.divIcon({className:'',html:'<div class="lmk"></div>',iconSize:[14,14],iconAnchor:[7,7]});
+let locMk=null, follow=true;
+gmap.on('dragstart',()=>{follow=false;document.getElementById('locbtn').style.borderColor='var(--b1)'});
+
+// GEOLOCATION
+function startGeo(){
+  if(navigator.geolocation){
+    navigator.geolocation.watchPosition(gotPos,geoErr,{enableHighAccuracy:true,timeout:8000,maximumAge:0});
+  } else simPos();
+}
+function gotPos(p){
+  updCoords(p.coords.latitude,p.coords.longitude,p.coords.altitude||62.34,p.coords.accuracy||0.015);
+  mkMarker(p.coords.latitude,p.coords.longitude);
+}
+function geoErr(){simPos();}
+
+function updCoords(lat,lon,alt,acc){
+  document.getElementById('clat').textContent=lat.toFixed(7);
+  document.getElementById('clon').textContent=lon.toFixed(7);
+  document.getElementById('cz').textContent=parseFloat(alt).toFixed(2)+'m';
+  const h=acc<1?acc.toFixed(3):(0.012+Math.random()*.005).toFixed(3);
+  document.getElementById('ch').textContent=parseFloat(h).toFixed(2);
+  const sl=document.getElementById('sitlat');if(sl)sl.textContent=lat.toFixed(7);
+  const sn=document.getElementById('sitlon');if(sn)sn.textContent=lon.toFixed(7);
+  const sz=document.getElementById('sitz');if(sz)sz.textContent=parseFloat(alt).toFixed(2)+'m';
+}
+function mkMarker(lat,lon){
+  if(!locMk){locMk=L.marker([lat,lon],{icon:locIcon,zIndexOffset:999}).addTo(gmap);}
+  else locMk.setLatLng([lat,lon]);
+  if(follow)gmap.panTo([lat,lon]);
+}
+let st=0;
+function simPos(){
+  const bl=41.1052,bn=29.0483;
+  function tick(){
+    st+=0.008;
+    const la=bl+Math.sin(st*.4)*.0004,lo=bn+Math.cos(st*.3)*.0005,al=62.3+Math.sin(st)*.4;
+    updCoords(la,lo,al,.013);mkMarker(la,lo);
+  }
+  tick();setInterval(tick,1200);
+}
+function locMe(){
+  follow=true;
+  document.getElementById('locbtn').style.borderColor='var(--teal)';
+  if(locMk)gmap.setView(locMk.getLatLng(),17);
+}
+
+// KPI SIM
+setInterval(()=>{
+  const t=Date.now()/1000;
+  const p=(1.1+Math.sin(t*.12)*.25).toFixed(1);
+  const s=Math.floor(20+Math.sin(t*.06)*3);
+  const a=(0.5+Math.abs(Math.sin(t*.28))*1.8).toFixed(1);
+  document.getElementById('tpdop').textContent=p;
+  document.getElementById('tsats').textContent=s;
+  document.getElementById('tage').textContent=a+'s';
+  document.getElementById('nbage').textContent=a+'s';
+  const aN=parseFloat(a);
+  document.getElementById('tage').style.color=aN>2?'var(--amber)':'var(--green)';
+  document.getElementById('nbage').className=aN>2?'nba w':'nba';
+  const sp=document.getElementById('sitpdop');if(sp)sp.textContent=p;
+  const ss=document.getElementById('sitsats');if(ss)ss.textContent=s;
+  if(document.getElementById('snrb'))drawSnr();
+  if(document.getElementById('skyp'))drawSky();
+  if(document.getElementById('sodist'))soTick();
+},900);
+
+// PROVIDER
+function togglePV(e){e.stopPropagation();document.getElementById('pddrop').classList.toggle('open');}
+document.addEventListener('click',()=>document.getElementById('pddrop').classList.remove('open'));
+function setTile(key,el){
+  gmap.removeLayer(curTile);
+  curTile=L.tileLayer(TILES[key].u,{maxZoom:20,subdomains:'abc'}).addTo(gmap);
+  document.getElementById('pvname').textContent=TILES[key].n;
+  document.querySelectorAll('.pdit').forEach(i=>i.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('pddrop').classList.remove('open');
+}
+
+// RIGHT PANEL
+let curRP=null;
+const RPTITLES={situation:'📊 Situation',survey:'📍 Survey',stakeout:'🎯 Stake-out'};
+const RPNAVS={situation:'nvs',survey:'nvsu',stakeout:'nvso'};
+
+function openRP(name){
+  const rp=document.getElementById('rp');
+  if(curRP===name){closeRP();return;}
+  curRP=name;
+  document.querySelectorAll('.nit').forEach(i=>i.classList.remove('active'));
+  const nv=document.getElementById(RPNAVS[name]);if(nv)nv.classList.add('active');
+  document.getElementById('rptitle').textContent=RPTITLES[name];
+  rp.classList.add('open');
+  const body=document.getElementById('rpbody');
+  if(name==='situation'){body.innerHTML=buildSit();setTimeout(()=>{drawSnr();drawSky();},80);}
+  else if(name==='survey')body.innerHTML=buildSurvey();
+  else if(name==='stakeout')body.innerHTML=buildSO();
+}
+function closeRP(){
+  document.getElementById('rp').classList.remove('open');
+  curRP=null;
+  document.querySelectorAll('.nit').forEach(i=>i.classList.remove('active'));
+}
+
+// SAT DATA
+const SC=['#42A5F5','#42A5F5','#42A5F5','#42A5F5','#42A5F5','#42A5F5','#42A5F5','#42A5F5','#EF5350','#EF5350','#EF5350','#EF5350','#EF5350','#FF9800','#FF9800','#FF9800','#FF9800','#66BB6A','#66BB6A','#66BB6A','#66BB6A','#66BB6A'];
+const SP=['G01','G05','G07','G08','G13','G15','G17','G21','R02','R08','R12','R15','R18','E01','E03','E07','E12','C02','C06','C09','C11','C14'];
+
+function buildSit(){
+  return `
+  <div class="k2r">
+    <div class="kb g"><div class="kv g">FIX</div><div class="kl">RTK Durum</div></div>
+    <div class="kb a"><div class="kv a" id="sitpdop">1.2</div><div class="kl">PDOP</div></div>
+  </div>
+  <div class="k2r">
+    <div class="kb"><div class="kv">0.01m</div><div class="kl">HRMS</div></div>
+    <div class="kb"><div class="kv" id="sitsats">22</div><div class="kl">Uydu</div></div>
+  </div>
+  <div class="rsep"></div>
+  <div class="rlbl">SNR Grafik</div>
+  <div class="snrw" id="snrb"></div>
+  <div class="satleg">
+    <span><span class="sldot" style="background:#42A5F5"></span>GPS</span>
+    <span><span class="sldot" style="background:#EF5350"></span>GLO</span>
+    <span><span class="sldot" style="background:#FF9800"></span>GAL</span>
+    <span><span class="sldot" style="background:#66BB6A"></span>BDS</span>
+  </div>
+  <div class="rlbl">Skyplot</div>
+  <div class="skyp" id="skyp">
+    <div class="skring" style="width:80px;height:80px;top:12px;left:12px"></div>
+    <div class="skring" style="width:52px;height:52px;top:26px;left:26px"></div>
+    <div class="skline" style="transform:rotate(0)"></div>
+    <div class="skline" style="transform:rotate(45deg)"></div>
+    <div class="skline" style="transform:rotate(90deg)"></div>
+    <div class="skline" style="transform:rotate(135deg)"></div>
+  </div>
+  <div class="rlbl">Anlık Konum</div>
+  <div class="cpanel">
+    <div class="crow"><span class="cl">Enlem</span><span class="cv" id="sitlat">${document.getElementById('clat').textContent}</span></div>
+    <div class="crow"><span class="cl">Boylam</span><span class="cv" id="sitlon">${document.getElementById('clon').textContent}</span></div>
+    <div class="crow"><span class="cl">Yükseklik</span><span class="cv" id="sitz">${document.getElementById('cz').textContent}</span></div>
+  </div>`;
+}
+
+function drawSnr(){
+  const c=document.getElementById('snrb');if(!c)return;
+  const t=Date.now()/1000;
+  c.innerHTML=SP.map((p,i)=>{
+    const snr=Math.max(14,Math.min(52,34+Math.sin(t*.3+i*.7)*12));
+    const pct=(snr/52)*100;
+    const col=snr<30?'#546E7A':snr<40?'#FFB300':SC[i];
+    return `<div class="snrb" style="height:${pct}%;background:${col}" title="${p}:${snr.toFixed(0)}dB"></div>`;
+  }).join('');
+}
+function drawSky(){
+  const sky=document.getElementById('skyp');if(!sky)return;
+  sky.querySelectorAll('.sksat').forEach(s=>s.remove());
+  const t=Date.now()/1000;
+  SP.forEach((p,i)=>{
+    const az=(i*23+t*.4)%360,el=15+(i*17)%70;
+    const r=((90-el)/90)*44;
+    const cx=52+r*Math.sin(az*Math.PI/180),cy=52-r*Math.cos(az*Math.PI/180);
+    const d=document.createElement('div');
+    d.className='sksat';
+    d.style.cssText=`left:${cx}px;top:${cy}px;background:${SC[i]};box-shadow:0 0 4px ${SC[i]}`;
+    d.title=p;sky.appendChild(d);
+  });
+}
+
+function buildSurvey(){
+  return `
+  <div class="fg"><label class="fl">Aktif Katman</label><select class="fsel"><option>Manhole (Nokta)</option><option>Cables (Çizgi)</option><option>Yeni Katman...</option></select></div>
+  <div class="fg"><label class="fl">Nokta Kodu</label><input class="fi" placeholder="MH, KABLO, BACA..."></div>
+  <div class="fg"><label class="fl">Not</label><input class="fi" placeholder="Opsiyonel açıklama"></div>
+  <button class="fbtn p" style="width:100%;padding:10px;margin-bottom:12px" onclick="takeMeas()">📍 Ölçüm Al (N=5)</button>
+  <div class="rlbl">Son Ölçümler</div>
+  <div class="sitem"><div class="sid">MH-001</div><div class="sco">${document.getElementById('clat').textContent.substring(0,10)}, ${document.getElementById('clon').textContent.substring(0,10)}</div><div class="sacc">HRMS: 0.011m · 5 epoch ✓</div></div>
+  <div class="sitem"><div class="sid">MH-002</div><div class="sco">41.1050102, 29.0486344</div><div class="sacc">HRMS: 0.008m · 5 epoch ✓</div></div>`;
+}
+
+function buildSO(){
+  return `
+  <div class="dmain"><div class="dlbl">MESAFE</div><div class="ddist" id="sodist">0.75 m</div></div>
+  <table class="dtbl">
+    <tr><td>▲ Kuzey (dY)</td><td class="pos" id="sody">+0.05m</td></tr>
+    <tr><td>▲ Doğu (dX)</td><td class="neg" id="sodx">−0.12m</td></tr>
+    <tr><td>Kazı/Dolgu (dZ)</td><td style="color:var(--amber)" id="sodz">+0.02m</td></tr>
+  </table>
+  <div class="rsep"></div>
+  <div class="fg"><label class="fl">Hedef Nokta</label><select class="fsel"><option>P-001 (Bekliyor)</option><option>P-002 (Bekliyor)</option><option>P-003 (Tamamlandı ✓)</option></select></div>
+  <div class="cpanel" style="margin-bottom:10px">
+    <div class="crow"><span class="cl">Hedef N</span><span class="cv">41.1054000</span></div>
+    <div class="crow"><span class="cl">Hedef E</span><span class="cv">29.0481500</span></div>
+    <div class="crow"><span class="cl">Hedef Z</span><span class="cv">62.500m</span></div>
+  </div>
+  <button class="fbtn p" style="width:100%;padding:9px" onclick="alert('✓ Nokta onaylandı!')">✓ Noktayı Onayla</button>`;
+}
+
+function soTick(){
+  const t=Date.now()/1000;
+  const d=Math.max(.03,Math.abs(Math.sin(t*.18))*1.3);
+  const dy=(Math.sin(t*.32)*.18).toFixed(3),dx=(Math.cos(t*.24)*.22).toFixed(3),dz=(Math.sin(t*.11)*.06).toFixed(3);
+  const dd=document.getElementById('sodist'),de=document.getElementById('sody'),dx2=document.getElementById('sodx'),dz2=document.getElementById('sodz');
+  if(!dd)return;
+  dd.textContent=d.toFixed(2)+' m';
+  if(de){de.textContent=(dy>0?'+':'')+dy+'m';de.className=dy>0?'pos':'neg';}
+  if(dx2){dx2.textContent=(dx>0?'+':'')+dx+'m';dx2.className=dx>0?'pos':'neg';}
+  if(dz2){dz2.textContent=(dz>0?'+':'')+dz+'m';dz2.style.color=Math.abs(dz)<.01?'var(--green)':'var(--amber)';}
+}
+
+// FAB
+function takeMeas(){
+  const f=document.getElementById('fab'),l=document.getElementById('fablbl');
+  f.style.background='linear-gradient(135deg,#007A3A,#00C853)';
+  l.textContent='Kaydedildi! ✓';
+  setTimeout(()=>{f.style.background='';l.textContent='Ölçüm Alınıyor...';},2000);
+}
+
+// SETTINGS
+function openSet(tab){
+  document.getElementById('smod').classList.add('open');
+  if(tab){const el=document.querySelector(`.smtab[onclick*="'${tab}'"]`);if(el)swTab(tab,el);}
+}
+function closeSet(){document.getElementById('smod').classList.remove('open');}
+function smodClick(e){if(e.target===document.getElementById('smod'))closeSet();}
+function swTab(n,el){
+  document.querySelectorAll('.smtab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.smpg').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  const pg=document.getElementById('pg-'+n);if(pg)pg.classList.add('active');
+}
+
+// NTRIP
+function ntConn(){const d=document.getElementById('ntdot');if(d){d.className='cdot wait';setTimeout(()=>{d.className='cdot on';},2000);}}
+function ntDisc(){const d=document.getElementById('ntdot');if(d)d.className='cdot off';}
+
+// BT
+function btScan(b){b.textContent='⏳ Taranıyor...';b.disabled=true;setTimeout(()=>{b.textContent='🔍 Tarama Başlat';b.disabled=false;},2500);}
+
+// WIFI
+function wfScan(b){b.textContent='⏳';setTimeout(()=>{b.textContent='Tara';},2000);}
+function wfConn(el,n){
+  const pw=prompt(n+' — Şifre:');
+  if(pw!==null){
+    document.querySelectorAll('#pg-wifi .devit').forEach(i=>i.classList.remove('paired'));
+    el.classList.add('paired');
+    document.getElementById('wfdot').className='cdot on';
+    document.getElementById('wflbl').textContent='Bağlı: '+n;
+    document.getElementById('stwifi').className='conn on';
+    document.getElementById('stwifi').textContent='📡 '+n;
+  }
+}
+
+// LEGEND
+function togLeg(el){const cb=el.querySelector('.legcb');cb.classList.toggle('on');cb.textContent=cb.classList.contains('on')?'✓':'';}
+
+startGeo();
+</script>
+</body>
+</html>
